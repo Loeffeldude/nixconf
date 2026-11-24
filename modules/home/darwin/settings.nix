@@ -171,6 +171,11 @@
       };
     };
 
+    launchd.agents.sketchybar.config.ProgramArguments = [
+      "--config"
+      "${../configs/sketchybar}/sketchybarrc"
+    ];
+
     targets.darwin.defaults = {
       "com.apple.menuextra.clock".Show24Hour = true;
       NSGlobalDomain = {

@@ -3,8 +3,8 @@
 The bar follows Hyprland's actual monitor and workspace state, not workspace ranges.
 Each connected output gets a bar, including outputs connected after startup.
 
-- Every bar shows all monitors as separate labeled workspace groups, ordered by
-  screen position. Every occupied workspace appears in its owning monitor's
+- Every bar shows all monitors as workspace groups separated by thin vertical
+  rules and ordered by screen position. Every occupied workspace appears in its owning monitor's
   group, including IDs above 9, named workspaces, and special workspaces.
 - The active workspace remains visible even when empty. Empty inactive workspaces
   disappear; the existing Super+number shortcuts still create/switch to them.

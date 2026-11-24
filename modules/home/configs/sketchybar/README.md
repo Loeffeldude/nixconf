@@ -7,20 +7,18 @@ same compact typography and colors. The macOS system menu is retained.
 
 ## Workspaces
 
-Every bar shows all monitors as separate `Screen 1`, `Screen 2`, etc. groups,
-with separators between them. Groups are ordered physically left to right using
-AeroSpace's `monitor-id`; AppKit screen indices remain the group identities and
-labels, so moving a screen changes its position rather than its label. Each group's
-visible workspace is highlighted independently. Clicking a workspace switches
-to it on its owning monitor.
+Every bar shows all monitors as workspace groups separated by thin vertical rules.
+Groups are ordered physically left to right using AeroSpace's `monitor-id`; AppKit
+screen indices remain internal group identities. Each group's visible workspace is
+highlighted independently. Clicking a workspace switches to it on its owning monitor.
 
 Occupied AeroSpace workspaces and every monitor's visible workspace are shown.
 There is no numeric range limit. Named workspaces work and app icons are grouped
 with counts.
 
-Workspace/window/display events update the list. A two-second SketchyBar update
-also catches moved windows and monitor hotplug events without a separate watcher
-process or stale lock files. Empty inactive workspaces disappear.
+Workspace, window, display, wake, and AeroSpace focus events update the list.
+There is no polling, so an unchanged workspace list is not rebuilt. Empty
+inactive workspaces disappear.
 
 ## Popups
 

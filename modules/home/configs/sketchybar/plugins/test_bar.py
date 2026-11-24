@@ -65,10 +65,38 @@ class WorkspaceTests(unittest.TestCase):
         self.assertIn(("--remove", "space.stale"), calls)
         updates = [args for args in calls if args[0] == "--set"]
         self.assertEqual([args[1] for args in updates],
-                         ["workspace.monitor.2", "space.31", "workspace.monitor.1", "space.3432"])
+                          ["workspace.monitor.2", "space.31", "workspace.monitor.1", "space.3432"])
         for args in updates:
-            self.assertIn("display=0", args)
-            self.assertEqual(args[-4:], ("--move", args[1], "before", "workspace.anchor"))
+            self.assertIn("display=1,2", args)
+        moves = [args for args in calls if args[0] == "--move"]
+        self.assertEqual(moves, [
+            ("--move", "workspace.monitor.2", "before", "workspace.anchor"),
+            ("--move", "space.31", "before", "workspace.anchor"),
+            ("--move", "workspace.monitor.1", "before", "workspace.anchor"),
+            ("--move", "space.3432", "before", "workspace.anchor"),
+        ])
+
+    def test_unchanged_workspace_has_no_updates(self):
+        workspace = {"name": "1", "icons": bar.app_icon("Firefox"), "active": True}
+        state = {
+            "geometry": {"associated_display_mask": 6, "background": {"drawing": "on"}},
+            "icon": {"value": "1", "color": bar.ACCENT},
+            "label": {"value": workspace["icons"], "color": bar.ACCENT},
+        }
+        self.assertEqual(bar.changed_workspace_properties(state, workspace, "1,2", 6), [])
+
+    def test_workspace_focus_change_only_updates_active_style(self):
+        workspace = {"name": "1", "icons": bar.app_icon("Firefox"), "active": False}
+        state = {
+            "geometry": {"associated_display_mask": 6, "background": {"drawing": "on"}},
+            "icon": {"value": "1", "color": bar.ACCENT},
+            "label": {"value": workspace["icons"], "color": bar.ACCENT},
+        }
+        self.assertEqual(bar.changed_workspace_properties(state, workspace, "1,2", 6), [
+            f"icon.color={bar.MUTED}",
+            f"label.color={bar.MUTED}",
+            "background.drawing=off",
+        ])
 
     def test_rearranging_monitors_reorders_groups_without_changing_their_identity(self):
         spaces = [

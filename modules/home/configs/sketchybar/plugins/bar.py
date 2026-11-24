@@ -1,6 +1,7 @@
 import calendar
 from collections import Counter
 from datetime import date, datetime
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -61,45 +62,113 @@ def workspace_items(workspaces, windows):
                        "monitor_order": int(ws["monitor-id"]),
                        "active": visible, "icons": icons})
     return sorted(result, key=lambda ws: (ws["monitor_order"], not ws["name"].isdigit(),
-                                         int(ws["name"]) if ws["name"].isdigit() else ws["name"]))
+                                          int(ws["name"]) if ws["name"].isdigit() else ws["name"]))
+
+
+def changed_workspace_properties(state, workspace, display_list, display_mask):
+    active_color = ACCENT if workspace["active"] else MUTED
+    properties = []
+    if state["geometry"]["associated_display_mask"] != display_mask:
+        properties.append(f"display={display_list}")
+    if state["icon"]["value"] != workspace["name"]:
+        properties.append(f"icon={workspace['name']}")
+    if state["label"]["value"] != workspace["icons"]:
+        properties.append(f"label={workspace['icons']}")
+    if state["icon"]["color"] != active_color:
+        properties.append(f"icon.color={active_color}")
+    if state["label"]["color"] != active_color:
+        properties.append(f"label.color={active_color}")
+    drawing = "on" if workspace["active"] else "off"
+    if state["geometry"]["background"]["drawing"] != drawing:
+        properties.append(f"background.drawing={drawing}")
+    return properties
 
 
 def workspaces():
+    with open("/tmp/sketchybar-workspaces.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        reconcile_workspaces()
+
+
+def reconcile_workspaces():
     spaces = json.loads(run("aerospace", "list-workspaces", "--all", "--json", "--format",
-                           "%{workspace} %{workspace-is-visible} %{monitor-id} %{monitor-appkit-nsscreen-screens-id}"))
+                            "%{workspace} %{workspace-is-visible} %{monitor-id} %{monitor-appkit-nsscreen-screens-id}"))
     windows = json.loads(run("aerospace", "list-windows", "--all", "--json", "--format",
-                            "%{workspace} %{app-name}"))
+                              "%{workspace} %{app-name}"))
     desired = workspace_items(spaces, windows)
+    arrangement_ids = sorted({ws["monitor_order"] for ws in desired})
+    display_list = ",".join(map(str, arrangement_ids))
+    display_mask = sum(1 << arrangement_id for arrangement_id in arrangement_ids)
     displays = sorted({int(ws["display"]) for ws in desired})
     group_names = {f"workspace.monitor.{display}" for display in displays}
     existing = {name for name in json.loads(sbar("--query", "bar"))["items"]
                 if name.startswith(("space.", "workspace.monitor."))}
-    for name in existing - ({ws["id"] for ws in desired} | group_names):
+    desired_names = {ws["id"] for ws in desired} | group_names
+    structure_changed = existing != desired_names
+    for name in existing - desired_names:
         sbar("--remove", name)
     current_display = None
+    order = []
     for ws in desired:
         display = int(ws["display"])
         if display != current_display:
             group = f"workspace.monitor.{display}"
+            order.append(group)
             if group not in existing:
                 item(group, "left")
-            separator = "" if current_display is None else "|  "
-            sbar("--set", group, "display=0", "icon.drawing=off",
-                 f"label={separator}Screen {display}", f"label.color={MUTED}",
-                 "label.font=SF Pro:Semibold:10.0", "background.drawing=off",
-                 "--move", group, "before", "workspace.anchor")
+            separator = current_display is not None
+            if group not in existing:
+                sbar("--set", group, f"display={display_list}", "icon.drawing=off", "label.drawing=off",
+                     f"width={2 if separator else 0}", f"padding_left={14 if separator else 0}",
+                     f"padding_right={14 if separator else 0}",
+                     f"background.drawing={'on' if separator else 'off'}",
+                     f"background.color={MUTED}", "background.height=24")
+            else:
+                state = json.loads(sbar("--query", group))
+                properties = []
+                if state["geometry"]["associated_display_mask"] != display_mask:
+                    properties.append(f"display={display_list}")
+                if state["icon"]["drawing"] != "off":
+                    properties.append("icon.drawing=off")
+                if state["label"]["drawing"] != "off":
+                    properties.append("label.drawing=off")
+                width = 2 if separator else 0
+                padding = 14 if separator else 0
+                drawing = "on" if separator else "off"
+                if state["geometry"]["width"] != width:
+                    properties.append(f"width={width}")
+                if state["geometry"]["padding_left"] != padding:
+                    properties.append(f"padding_left={padding}")
+                if state["geometry"]["padding_right"] != padding:
+                    properties.append(f"padding_right={padding}")
+                if state["geometry"]["background"]["drawing"] != drawing:
+                    properties.append(f"background.drawing={drawing}")
+                if state["geometry"]["background"]["color"] != MUTED:
+                    properties.append(f"background.color={MUTED}")
+                if state["geometry"]["background"]["height"] != 24:
+                    properties.append("background.height=24")
+                if properties:
+                    sbar("--set", group, *properties)
             current_display = display
+        order.append(ws["id"])
         if ws["id"] not in existing:
             item(ws["id"], "left")
-        sbar("--set", ws["id"], "display=0",
-             f"icon={ws['name']}", f"label={ws['icons']}",
-             f"icon.color={ACCENT if ws['active'] else MUTED}",
-             f"label.color={ACCENT if ws['active'] else MUTED}",
-             "icon.font=SF Pro:Semibold:12.0", "label.font=Hack Nerd Font:Regular:13.0",
-             f"background.drawing={'on' if ws['active'] else 'off'}",
-             f"background.color={ACTIVE}", "background.corner_radius=7", "background.height=28",
-             "click_script=" + shlex.join(["aerospace", "workspace", ws["name"]]),
-             "--move", ws["id"], "before", "workspace.anchor")
+            sbar("--set", ws["id"], f"display={display_list}",
+                 f"icon={ws['name']}", f"label={ws['icons']}",
+                 f"icon.color={ACCENT if ws['active'] else MUTED}",
+                 f"label.color={ACCENT if ws['active'] else MUTED}",
+                 "icon.font=SF Pro:Semibold:12.0", "label.font=Hack Nerd Font:Regular:13.0",
+                 f"background.drawing={'on' if ws['active'] else 'off'}",
+                 f"background.color={ACTIVE}", "background.corner_radius=7", "background.height=28",
+                 "click_script=" + shlex.join(["aerospace", "workspace", ws["name"]]))
+        else:
+            state = json.loads(sbar("--query", ws["id"]))
+            properties = changed_workspace_properties(state, ws, display_list, display_mask)
+            if properties:
+                sbar("--set", ws["id"], *properties)
+    if structure_changed:
+        for name in order:
+            sbar("--move", name, "before", "workspace.anchor")
 
 
 def dismiss():
@@ -198,8 +267,7 @@ def setup():
          "background.corner_radius=0", "blur_radius=0", "background.shadow.drawing=off")
     subprocess.run(["bash", str(HERE / "apple_menu.sh")], check=True,
                    env={**os.environ, "FG": FG, "BG": BG, "ACCENT": ACCENT})
-    item("workspace.anchor", "left", drawing="off", updates="on", update_freq=2,
-         script=command("workspaces"))
+    item("workspace.anchor", "left", drawing="off", updates="on", script=command("workspaces"))
     sbar("--add", "event", "aerospace_workspace_change", "--subscribe", "workspace.anchor",
          "aerospace_workspace_change", "display_change", "space_windows_change", "system_woke")
     item("popup.dismiss", "left", drawing="off", updates="on", script=command("dismiss"))

@@ -168,7 +168,6 @@
   (box :orientation "h" :space-evenly false :halign "start" :spacing 8
     (for screen in workspace_data
       (box :class "monitor-group" :orientation "h" :space-evenly false :spacing 6
-        (label :class "monitor-name" :text {screen.name} :tooltip {screen.name} :limit-width 12)
         (workspaces :workspaces_data {screen.workspaces})))))
 
 (defwidget center []
