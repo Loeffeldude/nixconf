@@ -17,6 +17,26 @@
         "type": "github"
       }
     },
+    "chatgpt-desktop": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797022606,
+        "narHash": "sha256-jxtTGIXcO77/zSsDBBq21/g1JGgusTD96y869qgATGg=",
+        "owner": "danielbodart",
+        "repo": "chatgpt-desktop",
+        "rev": "8042283af76ce01ae585178fdf55bf6b0393df2e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "danielbodart",
+        "repo": "chatgpt-desktop",
+        "type": "github"
+      }
+    },
     "cl-nix-lite": {
       "inputs": {
         "flake-parts": "flake-parts",
@@ -450,6 +470,7 @@
     },
     "root": {
       "inputs": {
+        "chatgpt-desktop": "chatgpt-desktop",
         "darwin": "darwin",
         "ghidra-mcp": "ghidra-mcp",
         "home-manager": "home-manager",

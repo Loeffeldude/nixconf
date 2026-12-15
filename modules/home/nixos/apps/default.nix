@@ -11,6 +11,7 @@ in {
     ./misc.nix
     ./productivity.nix
     ./social.nix
+    ./ai.nix
   ];
   config = mkIf cfg.enable {
     # Configure nix-flatpak
