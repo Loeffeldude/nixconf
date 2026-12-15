@@ -13,10 +13,10 @@
     model = "github-copilot/gpt-5.6-terra";
     small_model = "github-copilot/gpt-5.6-luna";
     agent = {
-      build.model = "github-copilot/gpt-5.6-sol";
-      plan.model = "github-copilot/gpt-5.6-sol";
-      general.model = "github-copilot/gpt-5.6-terra";
-      explore.model = "github-copilot/gpt-5.6-luna";
+      build.model = "github-copilot/gpt-6.3-astra";
+      plan.model = "github-copilot/gpt-6.3-astra";
+      general.model = "github-copilot/gpt-6.3-astra";
+      explore.model = "github-copilot/gpt-6.1-terra";
     };
   };
   gaming.enable = false;
@@ -39,7 +39,6 @@
   # The platform the configuration will be used on.
   nixpkgs.hostPlatform = "aarch64-darwin";
 }
-
 
 
 
