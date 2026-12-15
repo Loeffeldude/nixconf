@@ -4,10 +4,34 @@ with lib;
 let
   cfg = config.dev;
 
+  darwin = pkgs.stdenv.hostPlatform.isDarwin;
+  sudoAskpass = pkgs.writeShellScript "opencode-askpass" (if darwin then ''
+    exec /usr/bin/osascript <<'APPLESCRIPT'
+    set commandText to system attribute "OPENCODE_SUDO_COMMAND"
+    return text returned of (display dialog commandText & return & return & "Password:" with title "OpenCode sudo" default answer "" with hidden answer)
+    APPLESCRIPT
+  '' else ''
+    exec ${pkgs.zenity}/bin/zenity --entry --hide-text --no-markup \
+      --title="OpenCode sudo" --text="$OPENCODE_SUDO_COMMAND"$'\n\nPassword:'
+  '');
+  sudoWrapper = pkgs.writeShellScriptBin "sudo" ''
+    printf -v OPENCODE_SUDO_COMMAND '%q ' sudo "$@"
+    export OPENCODE_SUDO_COMMAND SUDO_ASKPASS=${sudoAskpass}
+    exec ${if darwin then "/usr/bin/sudo" else "/run/wrappers/bin/sudo"} -A -k "$@"
+  '';
+  sudoPlugin = pkgs.writeText "opencode-sudo.js" ''
+    export default async () => ({
+      "shell.env": async (_, { env }) => {
+        env.PATH = "${sudoWrapper}/bin:" + (env.PATH ?? process.env.PATH)
+      },
+    })
+  '';
+
   opencodeConfig = {
     "$schema" = "https://opencode.ai/config.json";
     model = "openai/gpt-5.6-terra";
     plugin = [
+      "file://${sudoPlugin}"
       # "@simonwjackson/opencode-direnv"
       # "@zenobius/opencode-background"
       "envsitter-guard@latest"
@@ -32,7 +56,7 @@ let
       {
         build = {
           mode = "primary";
-          model = "openai/gpt-6-astra";
+          model = "openai/gpt-6.3-astra";
           prompt = "{file:./prompts/build.md}";
           permission = {
             edit = "allow";
@@ -41,15 +65,15 @@ let
         };
         plan = {
           mode = "primary";
-          model = "openai/gpt-5.6-sol";
+          model = "openai/gpt-6.3-astra";
         };
         general = {
           mode = "subagent";
-          model = "openai/gpt-5.6-terra";
+          model = "openai/gpt-6.3-astra";
         };
         explore = {
           mode = "subagent";
-          model = "openai/gpt-5.6-luna";
+          model = "openai/gpt-6.1-terra";
         };
       };
     provider = { };

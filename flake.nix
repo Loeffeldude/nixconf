@@ -9,6 +9,8 @@
     ghidra-mcp.flake = false;
     opencode.url = "github:anomalyco/opencode/?ref=v1.18.34";
     opencode.inputs.nixpkgs.follows = "nixpkgs";
+    chatgpt-desktop.url = "github:danielbodart/chatgpt-desktop";
+    chatgpt-desktop.inputs.nixpkgs.follows = "nixpkgs";
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
     nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=v0.6.0";
