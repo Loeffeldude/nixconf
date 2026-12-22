@@ -92,6 +92,12 @@ in
   config = mkIf cfg.ai.enable {
     home.file = {
       ".config/opencode/opencode.json".source = opencodeConfigFile;
+      ".config/opencode/tui.json" = mkIf darwin {
+        text = builtins.toJSON {
+          "$schema" = "https://opencode.ai/tui.json";
+          plugin = [ "@hxnnxs/opencode-voice@0.2.4" ];
+        };
+      };
       ".config/opencode/AGENTS.md".source = ../../configs/opencode/AGENTS.md;
       ".config/opencode/prompts/build.md".source = ../../configs/opencode/prompts/build.md;
       # ".config/opencode/nixtools".source = ../../configs/opencode/nixtools;
@@ -129,6 +135,6 @@ in
 
       # this too the power of AI everyone
       # gemini-cli
-    ];
+    ] ++ optional darwin pkgs.ffmpeg;
   };
 }
