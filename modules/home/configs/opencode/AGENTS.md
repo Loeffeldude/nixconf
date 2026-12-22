@@ -32,6 +32,12 @@ Good:
 Correct. That was wrong. The fix is:
 ```
 
+## Temporary CLI Tools
+
+When a CLI is missing, use `ai-comma COMMAND [ARGS...]` to run it from Nix without installing it. For example, `ai-comma hello --version`.
+
+Use this wrapper instead of `,` (comma) in OpenCode. The interactive picker needs a TTY. The wrapper uses the only provider or an exact `COMMAND.out` match. If it lists multiple providers, select the intended one by its full name, for example `ai-comma --package hello.out hello --version`. Do not guess between unrelated packages.
+
 ## No Emojis
 
 Never use emojis in code responses, lists, commit messages, or communication.

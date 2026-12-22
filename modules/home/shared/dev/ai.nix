@@ -5,6 +5,38 @@ let
   cfg = config.dev;
 
   darwin = pkgs.stdenv.hostPlatform.isDarwin;
+  comma = flake-inputs.nix-index-database.packages.${pkgs.stdenv.hostPlatform.system}.comma-with-db;
+  commaPicker = pkgs.writeShellScript "ai-comma-picker" ''
+    mapfile -t choices
+    for choice in "''${choices[@]}"; do
+      if [[ $choice == "$AI_COMMA_PACKAGE" ]]; then
+        printf '%s\n' "$choice"
+        exit 0
+      fi
+    done
+    printf 'Choose a provider with ai-comma --package PROVIDER COMMAND:\n' >&2
+    printf '  %s\n' "''${choices[@]}" >&2
+    exit 1
+  '';
+  aiComma = pkgs.writeShellApplication {
+    name = "ai-comma";
+    text = ''
+      if [[ ''${1-} == --package && $# -ge 3 ]]; then
+        export AI_COMMA_PACKAGE="$2"
+        shift 2
+      else
+        export AI_COMMA_PACKAGE="''${1-}.out"
+      fi
+      if [[ -z ''${1-} || $1 == -* || $1 == */* ]]; then
+        printf 'Usage: ai-comma [--package PROVIDER] COMMAND [ARGS...]\n' >&2
+        exit 2
+      fi
+      executable=$(${comma}/bin/, --cache-level 0 -P ${commaPicker} -x "$1")
+      [[ -n $executable ]] || exit 1
+      shift
+      exec "$executable" "$@"
+    '';
+  };
   sudoAskpass = pkgs.writeShellScript "opencode-askpass" (if darwin then ''
     exec /usr/bin/osascript <<'APPLESCRIPT'
     set commandText to system attribute "OPENCODE_SUDO_COMMAND"
@@ -123,6 +155,7 @@ in
       # OPENCODE_DISABLE_DEFAULT_PLUGINS = "true";
     };
     home.packages = with pkgs; [
+      aiComma
       pi-coding-agent
       pkgs.opencode
       # broken atm wating for flake to include codesign util 
