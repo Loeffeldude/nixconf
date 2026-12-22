@@ -1,8 +1,9 @@
-{ config, pkgs, lib, ... }: {
+{ flake-inputs, pkgs, ... }: {
   home.packages = with pkgs; [
     openssl
     pre-commit
     nixpkgs-fmt
+    flake-inputs.nix-index-database.packages.${pkgs.stdenv.hostPlatform.system}.comma-with-db
 
     # archives
     zip

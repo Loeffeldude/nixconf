@@ -27,6 +27,7 @@
     darwin.inputs.nixpkgs.follows = "nixpkgs";
 
     nix-alien.url = "github:thiagokokada/nix-alien";
+    nix-index-database.follows = "nix-alien/nix-index-database";
 
     nixos-wsl.url = "github:nix-community/NixOS-WSL/main";
   };
