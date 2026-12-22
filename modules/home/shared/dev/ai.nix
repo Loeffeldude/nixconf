@@ -31,7 +31,7 @@ let
         printf 'Usage: ai-comma [--package PROVIDER] COMMAND [ARGS...]\n' >&2
         exit 2
       fi
-      executable=$(${comma}/bin/, --cache-level 0 -P ${commaPicker} -x "$1")
+      executable=$(${comma}/bin/comma --cache-level 0 -P ${commaPicker} -x "$1")
       [[ -n $executable ]] || exit 1
       shift
       exec "$executable" "$@"
